@@ -1,10 +1,12 @@
 """Union sample."""
+
 from union import Union
+
 
 class Some(Union):
     """Sample subclass of Union."""
 
-    x = Union._bitfield(mask=0xff00)
+    x = Union._bitfield(mask=0xFF00)
     y = Union._bitfield(size=8, offset=0)
 
     foo = Union._single()
@@ -14,7 +16,7 @@ class Some(Union):
     string = Union._string(size=4, offset=0)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     x = Some(1024)
     print(x)
 
@@ -36,5 +38,5 @@ if __name__ == '__main__':
     y.foo = 0x12345678
     print(y)
 
-    y.string = 'Test'
+    y.string = "Test"
     print(y)

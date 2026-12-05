@@ -1,8 +1,8 @@
-import unittest
 import sys
+import unittest
 
-sys.path.insert(0, '.')
-from union import Union, Endian
+sys.path.insert(0, ".")
+from union import Endian, Union
 
 
 class TestUnion(unittest.TestCase):
@@ -18,17 +18,17 @@ class TestUnion(unittest.TestCase):
 
         self.assertEqual(x._value, 5)
         self.assertEqual(x.foo, 5)
-        self.assertTupleEqual(x._members, ('foo',))
+        self.assertTupleEqual(x._members, ("foo",))
 
         with self.assertRaises(AssertionError):
             X(foo=5, bar=7)  # invalid property
 
     def test_mask(self):
-        self.assertEqual(Union._mask(size=8, offset=0), 0xff)
-        self.assertEqual(Union._mask(size=8, offset=8), 0xff00)
-        self.assertEqual(Union._mask(size=4, offset=2), 0x3c)
-        self.assertEqual(Union._mask(size=8, offset=4), 0xff0)
-        self.assertEqual(Union._mask(size=32, offset=32), 0xffffffff00000000)
+        self.assertEqual(Union._mask(size=8, offset=0), 0xFF)
+        self.assertEqual(Union._mask(size=8, offset=8), 0xFF00)
+        self.assertEqual(Union._mask(size=4, offset=2), 0x3C)
+        self.assertEqual(Union._mask(size=8, offset=4), 0xFF0)
+        self.assertEqual(Union._mask(size=32, offset=32), 0xFFFFFFFF00000000)
 
         with self.assertRaises(ValueError):
             Union._mask(size=8, offset=-1)  # negative offset
@@ -46,19 +46,19 @@ class TestUnion(unittest.TestCase):
             Union._mask()  # no arguments
 
     def test_size_offset(self):
-        self.assertTupleEqual(Union._size_offset(0xff), (8, 0))
-        self.assertTupleEqual(Union._size_offset(0xff00), (8, 8))
-        self.assertTupleEqual(Union._size_offset(0x3c), (4, 2))
-        self.assertTupleEqual(Union._size_offset(0xff0), (8, 4))
-        self.assertTupleEqual(Union._size_offset(0xffffffff00000000), (32, 32))
+        self.assertTupleEqual(Union._size_offset(0xFF), (8, 0))
+        self.assertTupleEqual(Union._size_offset(0xFF00), (8, 8))
+        self.assertTupleEqual(Union._size_offset(0x3C), (4, 2))
+        self.assertTupleEqual(Union._size_offset(0xFF0), (8, 4))
+        self.assertTupleEqual(Union._size_offset(0xFFFFFFFF00000000), (32, 32))
 
         with self.assertRaises(AssertionError):
-            Union._size_offset(0xf0f0)  # non-contiguous mask
+            Union._size_offset(0xF0F0)  # non-contiguous mask
 
     def test_bitfield(self):
         class X(Union):
             f1 = Union._bitfield(size=2, offset=0)
-            f2 = Union._bitfield(mask=0x3c)
+            f2 = Union._bitfield(mask=0x3C)
             f3 = Union._bitfield(size=6, offset=6)
             f4 = Union._bitfield(size=8, offset=12)
             f5 = Union._bitfield(size=16, offset=20)
@@ -66,7 +66,7 @@ class TestUnion(unittest.TestCase):
         x = X()
 
         self.assertEqual(x._value, 0)
-        self.assertTupleEqual(x._members, ('f1', 'f2', 'f3', 'f4', 'f5'))
+        self.assertTupleEqual(x._members, ("f1", "f2", "f3", "f4", "f5"))
         self.assertEqual(x.f1, 0)
         self.assertEqual(x.f2, 0)
         self.assertEqual(x.f3, 0)
@@ -83,7 +83,7 @@ class TestUnion(unittest.TestCase):
         self.assertEqual(x.f5, 0)
 
         x.f2 = 6
-        expected += (6 << 2)
+        expected += 6 << 2
         self.assertEqual(x._value, expected)
         self.assertEqual(x.f1, 2)
         self.assertEqual(x.f2, 6)
@@ -92,7 +92,7 @@ class TestUnion(unittest.TestCase):
         self.assertEqual(x.f5, 0)
 
         x.f3 = 17
-        expected += (17 << 6)
+        expected += 17 << 6
         self.assertEqual(x._value, expected)
         self.assertEqual(x.f1, 2)
         self.assertEqual(x.f2, 6)
@@ -101,7 +101,7 @@ class TestUnion(unittest.TestCase):
         self.assertEqual(x.f5, 0)
 
         x.f4 = 218
-        expected += (218 << 12)
+        expected += 218 << 12
         self.assertEqual(x._value, expected)
         self.assertEqual(x.f1, 2)
         self.assertEqual(x.f2, 6)
@@ -110,7 +110,7 @@ class TestUnion(unittest.TestCase):
         self.assertEqual(x.f5, 0)
 
         x.f5 = 51529
-        expected += (51529 << 20)
+        expected += 51529 << 20
         self.assertEqual(x._value, expected)
         self.assertEqual(x.f1, 2)
         self.assertEqual(x.f2, 6)
@@ -130,7 +130,7 @@ class TestUnion(unittest.TestCase):
             Union._bitfield()  # no arguments
 
         with self.assertRaises(ValueError):
-            Union._bitfield(size=5, offset=3, mask=0xf0)  # too many arguments
+            Union._bitfield(size=5, offset=3, mask=0xF0)  # too many arguments
 
         with self.assertRaises(ValueError):
             Union._bitfield(size=5)  # missing offset
@@ -139,7 +139,7 @@ class TestUnion(unittest.TestCase):
             Union._bitfield(offset=3)  # missing size
 
         with self.assertRaises(AssertionError):
-            Union._bitfield(mask=0xf0f0)  # non-contiguous mask
+            Union._bitfield(mask=0xF0F0)  # non-contiguous mask
 
     def test_single(self):
         class X(Union):
@@ -164,17 +164,17 @@ class TestUnion(unittest.TestCase):
             a7 = Union._array(8, 4, endian=Endian.BIG)
             a8 = Union._array(4, 8, endian=Endian.BIG)
 
-        x = X(0xfa42d034)
+        x = X(0xFA42D034)
 
-        self.assertEqual(x._value, 0xfa42d034)
-        self.assertListEqual(x.a1, [0xfa42d034])
-        self.assertListEqual(x.a2, [0xd034, 0xfa42])
-        self.assertListEqual(x.a3, [0x34, 0xd0, 0x42, 0xfa])
+        self.assertEqual(x._value, 0xFA42D034)
+        self.assertListEqual(x.a1, [0xFA42D034])
+        self.assertListEqual(x.a2, [0xD034, 0xFA42])
+        self.assertListEqual(x.a3, [0x34, 0xD0, 0x42, 0xFA])
         self.assertListEqual(x.a4, [4, 3, 0, 13, 2, 4, 10, 15])
 
-        self.assertListEqual(x.a5, [0xfa42d034])
-        self.assertListEqual(x.a6, [0xfa42, 0xd034])
-        self.assertListEqual(x.a7, [0xfa, 0x42, 0xd0, 0x34])
+        self.assertListEqual(x.a5, [0xFA42D034])
+        self.assertListEqual(x.a6, [0xFA42, 0xD034])
+        self.assertListEqual(x.a7, [0xFA, 0x42, 0xD0, 0x34])
         self.assertListEqual(x.a8, [15, 10, 4, 2, 13, 0, 3, 4])
 
         x.a4 = [1, 2, 3, 0, 0, 0, 0, 0]
@@ -225,50 +225,50 @@ class TestUnion(unittest.TestCase):
     def test_string(self):
         class X(Union):
             foo = Union._string(8, 0)
-            bar = Union._string(8, 8, 'ascii')
+            bar = Union._string(8, 8, "ascii")
             data = Union._array(8, 16)
 
-        x = X(foo='foo', bar='bar')
+        x = X(foo="foo", bar="bar")
 
-        bytes = b'foo'.ljust(8, b'\0') + b'bar'.ljust(8, b'\0')
-        self.assertEqual(x._value, int.from_bytes(bytes, byteorder='little'))
-        self.assertEqual(x.foo, 'foo')
-        self.assertEqual(x.bar, 'bar')
+        bytes = b"foo".ljust(8, b"\0") + b"bar".ljust(8, b"\0")
+        self.assertEqual(x._value, int.from_bytes(bytes, byteorder="little"))
+        self.assertEqual(x.foo, "foo")
+        self.assertEqual(x.bar, "bar")
         self.assertEqual(x.data, [102, 111, 111, 0, 0, 0, 0, 0, 98, 97, 114, 0, 0, 0, 0, 0])
 
-        x.foo = '12345678'
-        x.bar = 'other'
-        bytes = b'12345678other'.ljust(16, b'\0')
-        self.assertEqual(x._value, int.from_bytes(bytes, byteorder='little'))
-        self.assertEqual(x.foo, '12345678')
-        self.assertEqual(x.bar, 'other')
+        x.foo = "12345678"
+        x.bar = "other"
+        bytes = b"12345678other".ljust(16, b"\0")
+        self.assertEqual(x._value, int.from_bytes(bytes, byteorder="little"))
+        self.assertEqual(x.foo, "12345678")
+        self.assertEqual(x.bar, "other")
         self.assertEqual(x.data, [49, 50, 51, 52, 53, 54, 55, 56, 111, 116, 104, 101, 114, 0, 0, 0])
 
         with self.assertRaises(AssertionError):
-            x.foo = '123456789'  # string too long
+            x.foo = "123456789"  # string too long
 
         with self.assertRaises(UnicodeDecodeError):
-            x._value = 2**(16*8) - 1
+            x._value = 2 ** (16 * 8) - 1
             print(x.foo)  # decode error
 
     def test_repr(self):
         class X(Union):
-            b1 = Union._bitfield(mask=0x0f)
-            b2 = Union._bitfield(mask=0xf0)
+            b1 = Union._bitfield(mask=0x0F)
+            b2 = Union._bitfield(mask=0xF0)
             a1 = Union._array(size=8, count=1)
             foo = Union._string(8, 1)
             bar = Union._string(8, 9)
 
-        x = X(b1=5, b2=7, foo='foo', bar='bar')
+        x = X(b1=5, b2=7, foo="foo", bar="bar")
 
-        self.assertTupleEqual(x._members, ('a1', 'b1', 'b2', 'bar', 'foo'))
+        self.assertTupleEqual(x._members, ("a1", "b1", "b2", "bar", "foo"))
         self.assertEqual(x.b1, 5)
         self.assertEqual(x.b2, 7)
         self.assertEqual(x.a1, [0x75])
-        self.assertEqual(x.foo, 'foo')
-        self.assertEqual(x.bar, 'bar')
+        self.assertEqual(x.foo, "foo")
+        self.assertEqual(x.bar, "bar")
         self.assertEqual(repr(x), "X(a1=[117], b1=5, b2=7, bar='bar', foo='foo')")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

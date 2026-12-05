@@ -1,5 +1,6 @@
 """Define C like unions and bitfields."""
-from typing import Sequence
+
+from collections.abc import Sequence
 from enum import Enum, auto
 
 
@@ -27,7 +28,7 @@ class Union:
         self._members = tuple(s for s in dir(self) if not s.startswith("_"))
 
         for k, v in kwargs.items():
-            assert k in self._members, f'unknown property {k}'
+            assert k in self._members, f"unknown property {k}"
             setattr(self, k, v)
 
     @staticmethod
@@ -62,13 +63,13 @@ class Union:
             _mask = mask
             _size, _offset = Union._size_offset(mask)
         else:
-            raise ValueError('either mask or size and offset are required')
+            raise ValueError("either mask or size and offset are required")
 
         def getter(self):
             return (self._value & _mask) >> _offset
 
         def setter(self, newval: int):
-            assert newval.bit_length() <= _size, f'{newval} is too large for {_size} bit value'
+            assert newval.bit_length() <= _size, f"{newval} is too large for {_size} bit value"
             self._value &= ~_mask
             self._value |= _mask & (newval << _offset)
 
@@ -98,7 +99,9 @@ class Union:
 
         def getter(self):
             """Convert the value into an list with count elements for size bits."""
-            result = list((self._value & Union._mask(size, offset)) >> offset for offset in range(0, count*size, size))
+            result = list(
+                (self._value & Union._mask(size, offset)) >> offset for offset in range(0, count * size, size)
+            )
 
             if endian == Endian.BIG:
                 return list(reversed(result))
@@ -106,8 +109,8 @@ class Union:
                 return result
 
         def setter(self, newval: Sequence[int]):
-            assert issubclass(type(newval), Sequence), f'{type(newval)} is not a subtype of Sequence'
-            assert len(newval) == count, f'wrong array size {len(newval)}, expected {count}'
+            assert issubclass(type(newval), Sequence), f"{type(newval)} is not a subtype of Sequence"
+            assert len(newval) == count, f"wrong array size {len(newval)}, expected {count}"
 
             if endian == Endian.LITTLE:
                 val = newval
@@ -115,8 +118,8 @@ class Union:
                 val = list(reversed(newval))
 
             for i in range(count):
-                assert val[i].bit_length() <= size, f'{newval[i]} is too large for {size} bit value'
-                offset = i*size
+                assert val[i].bit_length() <= size, f"{newval[i]} is too large for {size} bit value"
+                offset = i * size
                 mask = Union._mask(size, offset)
                 self._value &= ~mask
                 self._value |= mask & (val[i] << offset)
@@ -124,7 +127,7 @@ class Union:
         return property(getter, setter)
 
     @staticmethod
-    def _string(size: int, offset: int, encoding: str = 'utf-8'):
+    def _string(size: int, offset: int, encoding: str = "utf-8"):
         """
         Generate a string property.
 
@@ -133,22 +136,22 @@ class Union:
         offset -- Offset of the string in bytes
         encoding -- The string encoding
         """
-        mask = Union._mask(size=size*8, offset=offset*8)  # byte to bits
+        mask = Union._mask(size=size * 8, offset=offset * 8)  # byte to bits
 
         def getter(self):
             val = (self._value & mask) >> offset * 8
-            return val.to_bytes(length=size, byteorder='little').decode(encoding=encoding).rstrip('\0')
+            return val.to_bytes(length=size, byteorder="little").decode(encoding=encoding).rstrip("\0")
 
         def setter(self, newval: str):
             bytes = newval.encode(encoding=encoding)
             assert len(bytes) <= size, f'"{newval}" is too long, expected {size}'
 
-            val = int.from_bytes(bytes=bytes, byteorder='little')
+            val = int.from_bytes(bytes=bytes, byteorder="little")
             self._value &= ~mask
-            self._value |= val << offset*8
+            self._value |= val << offset * 8
 
         return property(getter, setter)
 
     def __repr__(self) -> str:
         """Generate a string representation for this object."""
-        return f'{self.__class__.__name__}({", ".join((f"{s}={repr(self.__getattribute__(s))}" for s in self._members))})'
+        return f"{self.__class__.__name__}({', '.join(f'{s}={repr(self.__getattribute__(s))}' for s in self._members)})"
